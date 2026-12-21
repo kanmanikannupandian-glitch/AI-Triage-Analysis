@@ -139,8 +139,16 @@ services:
       - swasthya-net
 
   # ----------------------------------------------------------------------------
-  # Future PostgreSQL container (uncomment ONLY after approving the Postgres
-  # migration and adding the postgresql driver + application-prod.yml)
+  # Optional PostgreSQL mode (uncomment postgres + postgres_data below and pass
+  # these env vars to the 7 data services, plus SPRING_PROFILES_ACTIVE: prod on
+  # api-gateway, to switch from local H2 to PostgreSQL in Docker Compose):
+  #
+  #   SPRING_PROFILES_ACTIVE: prod
+  #   SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/swasthyaai
+  #   SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-swasthya}
+  #   SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+  #   # auth-service optional seed password:
+  #   APP_SEED_DEMO_PASSWORD: ${APP_SEED_DEMO_PASSWORD:-}
   # ----------------------------------------------------------------------------
   # postgres:
   #   image: postgres:16-alpine

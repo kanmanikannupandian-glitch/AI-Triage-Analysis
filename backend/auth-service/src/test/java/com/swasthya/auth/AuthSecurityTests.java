@@ -50,6 +50,8 @@ class AuthSecurityTests {
         registry.add("spring.h2.console.enabled", () -> "false");
         registry.add("jwt.secret", () -> TEST_JWT_SECRET);
         registry.add("app.seed.demo-password", () -> "");
+        registry.add("management.endpoints.web.exposure.include", () -> "health");
+        registry.add("management.endpoint.health.show-details", () -> "never");
     }
 
     @Autowired
@@ -410,6 +412,23 @@ class AuthSecurityTests {
                         .param("email", "someone@example.com"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.error").value("Invalid or expired token"));
+    }
+
+    @Test
+    void actuatorHealthIsPublicWithoutDetailsAndEnvIsNotExposed() throws Exception {
+        MvcResult healthResult = mockMvc.perform(get("/actuator/health"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("UP"))
+                .andReturn();
+
+        String healthBody = healthResult.getResponse().getContentAsString();
+        assertFalse(healthBody.contains("components"), "Health endpoint must not expose component details");
+        assertFalse(healthBody.contains("database"), "Health endpoint must not expose database details");
+
+        MvcResult envResult = mockMvc.perform(get("/actuator/env")).andReturn();
+        int envStatus = envResult.getResponse().getStatus();
+        assertTrue(envStatus == 401 || envStatus == 403 || envStatus == 404,
+                "Expected /actuator/env to be blocked or unexposed, got HTTP " + envStatus);
     }
 
     private String loginAndGetToken(String email, String password) throws Exception {

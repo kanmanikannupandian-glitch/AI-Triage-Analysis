@@ -21,10 +21,10 @@ public class Doctor {
     private String status; // "PENDING", "VERIFIED", "REJECTED"
     private String rating;
     private String fee;
+    @Column(columnDefinition = "TEXT")
     private String image;
 
-    @Lob
-    @Column(columnDefinition = "CLOB")
+    @Column(columnDefinition = "TEXT")
     private String profilePhotoUrl;
 
     private String licenseDocUrl;
