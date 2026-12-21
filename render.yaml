@@ -1,15 +1,24 @@
 # Render Blueprint for SwasthyaAI (8 Free Docker Web Services + Neon/Supabase PostgreSQL)
+#
+# BEFORE APPLYING THIS BLUEPRINT, create these 2 Environment Groups manually in
+# the Render Dashboard (no secrets are ever committed to Git; Render does not
+# allow sync: false inside a root-level envVarGroups block):
+#
+#   1. swasthya-neon-db (shared by the 7 data services only; not linked to api-gateway):
+#        SPRING_DATASOURCE_URL      = jdbc:postgresql://<neon-host>/<dbname>?sslmode=require
+#        SPRING_DATASOURCE_USERNAME = <neon-role>
+#        SPRING_DATASOURCE_PASSWORD = <neon-password>
+#        (Use Singapore host; omit user:pass@ and omit channel_binding=require)
+#
+#   2. swasthya-jwt (shared by auth-service and api-gateway):
+#        JWT_SECRET                 = <strong 32+ char random secret>
+#
 # IMPORTANT FREE-TIER LIMITATIONS:
-# 1. Render Free gives 750 total instance-hours/month across the ENTIRE account.
-#    Services sleep after 15 min idle (OK for occasional demos, NOT 24/7 uptime).
-# 2. Each free container has 512 MB RAM / 0.1 CPU. Cold starts take ~30-90s per JVM.
-# 3. Free web services have no private internal network, so api-gateway calls
-#    the 7 downstream services via their public HTTPS *.onrender.com URLs.
-# 4. All 7 data services use SPRING_PROFILES_ACTIVE=prod (PostgreSQL via
-#    SPRING_DATASOURCE_* env vars, H2 console disabled, SQL logging disabled).
-# 5. All secrets and URLs use sync: false so values are entered securely in the
-#    Render dashboard (no secrets are committed to Git).
-#    IMPORTANT: auth-service and api-gateway MUST share the exact same JWT_SECRET.
+# - Render Free gives 750 total instance-hours/month across the ENTIRE account.
+#   Services sleep after 15 min idle (OK for occasional demos, NOT 24/7 uptime).
+# - Each free container has 512 MB RAM / 0.1 CPU. Cold starts take ~30-90s per JVM.
+# - Free web services have no private internal network, so api-gateway calls
+#   the 7 downstream services via their public HTTPS *.onrender.com URLs.
 
 services:
   - type: web
@@ -25,16 +34,10 @@ services:
         value: "-Xms64m -Xmx224m -XX:+UseSerialGC -XX:MaxMetaspaceSize=128m -Djava.security.egd=file:/dev/./urandom"
       - key: SPRING_PROFILES_ACTIVE
         value: prod
-      - key: JWT_SECRET
-        sync: false
       - key: APP_SEED_DEMO_PASSWORD
         sync: false
-      - key: SPRING_DATASOURCE_URL
-        sync: false
-      - key: SPRING_DATASOURCE_USERNAME
-        sync: false
-      - key: SPRING_DATASOURCE_PASSWORD
-        sync: false
+      - fromGroup: swasthya-neon-db
+      - fromGroup: swasthya-jwt
 
   - type: web
     name: swasthya-patient-service
@@ -49,12 +52,7 @@ services:
         value: "-Xms64m -Xmx224m -XX:+UseSerialGC -XX:MaxMetaspaceSize=128m -Djava.security.egd=file:/dev/./urandom"
       - key: SPRING_PROFILES_ACTIVE
         value: prod
-      - key: SPRING_DATASOURCE_URL
-        sync: false
-      - key: SPRING_DATASOURCE_USERNAME
-        sync: false
-      - key: SPRING_DATASOURCE_PASSWORD
-        sync: false
+      - fromGroup: swasthya-neon-db
 
   - type: web
     name: swasthya-doctor-service
@@ -69,12 +67,7 @@ services:
         value: "-Xms64m -Xmx224m -XX:+UseSerialGC -XX:MaxMetaspaceSize=128m -Djava.security.egd=file:/dev/./urandom"
       - key: SPRING_PROFILES_ACTIVE
         value: prod
-      - key: SPRING_DATASOURCE_URL
-        sync: false
-      - key: SPRING_DATASOURCE_USERNAME
-        sync: false
-      - key: SPRING_DATASOURCE_PASSWORD
-        sync: false
+      - fromGroup: swasthya-neon-db
 
   - type: web
     name: swasthya-triage-service
@@ -89,12 +82,7 @@ services:
         value: "-Xms64m -Xmx224m -XX:+UseSerialGC -XX:MaxMetaspaceSize=128m -Djava.security.egd=file:/dev/./urandom"
       - key: SPRING_PROFILES_ACTIVE
         value: prod
-      - key: SPRING_DATASOURCE_URL
-        sync: false
-      - key: SPRING_DATASOURCE_USERNAME
-        sync: false
-      - key: SPRING_DATASOURCE_PASSWORD
-        sync: false
+      - fromGroup: swasthya-neon-db
 
   - type: web
     name: swasthya-appointment-service
@@ -109,12 +97,7 @@ services:
         value: "-Xms64m -Xmx224m -XX:+UseSerialGC -XX:MaxMetaspaceSize=128m -Djava.security.egd=file:/dev/./urandom"
       - key: SPRING_PROFILES_ACTIVE
         value: prod
-      - key: SPRING_DATASOURCE_URL
-        sync: false
-      - key: SPRING_DATASOURCE_USERNAME
-        sync: false
-      - key: SPRING_DATASOURCE_PASSWORD
-        sync: false
+      - fromGroup: swasthya-neon-db
 
   - type: web
     name: swasthya-consultation-service
@@ -129,12 +112,7 @@ services:
         value: "-Xms64m -Xmx224m -XX:+UseSerialGC -XX:MaxMetaspaceSize=128m -Djava.security.egd=file:/dev/./urandom"
       - key: SPRING_PROFILES_ACTIVE
         value: prod
-      - key: SPRING_DATASOURCE_URL
-        sync: false
-      - key: SPRING_DATASOURCE_USERNAME
-        sync: false
-      - key: SPRING_DATASOURCE_PASSWORD
-        sync: false
+      - fromGroup: swasthya-neon-db
 
   - type: web
     name: swasthya-prescription-service
@@ -149,12 +127,7 @@ services:
         value: "-Xms64m -Xmx224m -XX:+UseSerialGC -XX:MaxMetaspaceSize=128m -Djava.security.egd=file:/dev/./urandom"
       - key: SPRING_PROFILES_ACTIVE
         value: prod
-      - key: SPRING_DATASOURCE_URL
-        sync: false
-      - key: SPRING_DATASOURCE_USERNAME
-        sync: false
-      - key: SPRING_DATASOURCE_PASSWORD
-        sync: false
+      - fromGroup: swasthya-neon-db
 
   - type: web
     name: swasthya-api-gateway
@@ -169,8 +142,7 @@ services:
         value: "-Xms64m -Xmx224m -XX:+UseSerialGC -XX:MaxMetaspaceSize=128m -Djava.security.egd=file:/dev/./urandom"
       - key: SPRING_PROFILES_ACTIVE
         value: prod
-      - key: JWT_SECRET
-        sync: false
+      - fromGroup: swasthya-jwt
       - key: CORS_ALLOWED_ORIGINS
         sync: false
       - key: SERVICES_AUTH
