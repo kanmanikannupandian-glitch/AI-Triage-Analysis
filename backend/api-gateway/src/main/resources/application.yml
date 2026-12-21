@@ -1,0 +1,18 @@
+server:
+  port: 8090
+
+spring:
+  application:
+    name: api-gateway
+
+services:
+  auth: http://localhost:8081
+  patients: http://localhost:8082
+  doctors: http://localhost:8083
+  triage: http://localhost:8084
+  appointments: http://localhost:8085
+  consultations: http://localhost:8086
+  prescriptions: http://localhost:8087
+
+cors:
+  allowed-origins: http://localhost:5173

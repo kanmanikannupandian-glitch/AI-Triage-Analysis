@@ -1,0 +1,130 @@
+# Render Blueprint for SwasthyaAI (8 Free Docker Web Services)
+# IMPORTANT FREE-TIER LIMITATIONS:
+# 1. Render Free gives 750 total instance-hours/month across the ENTIRE account.
+#    Services sleep after 15 min idle (OK for occasional demos, NOT 24/7 uptime).
+# 2. Each free container has 512 MB RAM / 0.1 CPU. Cold starts take ~30-90s per JVM.
+# 3. Free web services have no private internal network, so api-gateway calls
+#    the 7 downstream services via their public HTTPS *.onrender.com URLs.
+# 4. Filesystem is ephemeral on Render Free! Do NOT rely on H2 file storage for
+#    persistent production data — migrate to Neon/Supabase PostgreSQL before
+#    using this Blueprint for real/persistent data.
+# 5. All secret values use sync: false so you enter them securely in the Render
+#    dashboard (no secrets are committed to Git).
+
+services:
+  - type: web
+    name: swasthya-auth-service
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./backend/auth-service/Dockerfile
+    dockerContext: ./backend/auth-service
+    envVars:
+      - key: JAVA_OPTS
+        value: "-Xms64m -Xmx224m -XX:+UseSerialGC -XX:MaxMetaspaceSize=128m -Djava.security.egd=file:/dev/./urandom"
+      - key: JWT_SECRET
+        sync: false
+      # Enable after PostgreSQL migration:
+      # - key: SPRING_PROFILES_ACTIVE
+      #   value: prod
+      # - key: SPRING_DATASOURCE_URL
+      #   sync: false
+      # - key: SPRING_DATASOURCE_USERNAME
+      #   sync: false
+      # - key: SPRING_DATASOURCE_PASSWORD
+      #   sync: false
+
+  - type: web
+    name: swasthya-patient-service
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./backend/patient-service/Dockerfile
+    dockerContext: ./backend/patient-service
+    envVars:
+      - key: JAVA_OPTS
+        value: "-Xms64m -Xmx224m -XX:+UseSerialGC -XX:MaxMetaspaceSize=128m -Djava.security.egd=file:/dev/./urandom"
+
+  - type: web
+    name: swasthya-doctor-service
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./backend/doctor-service/Dockerfile
+    dockerContext: ./backend/doctor-service
+    envVars:
+      - key: JAVA_OPTS
+        value: "-Xms64m -Xmx224m -XX:+UseSerialGC -XX:MaxMetaspaceSize=128m -Djava.security.egd=file:/dev/./urandom"
+
+  - type: web
+    name: swasthya-triage-service
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./backend/triage-service/Dockerfile
+    dockerContext: ./backend/triage-service
+    envVars:
+      - key: JAVA_OPTS
+        value: "-Xms64m -Xmx224m -XX:+UseSerialGC -XX:MaxMetaspaceSize=128m -Djava.security.egd=file:/dev/./urandom"
+
+  - type: web
+    name: swasthya-appointment-service
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./backend/appointment-service/Dockerfile
+    dockerContext: ./backend/appointment-service
+    envVars:
+      - key: JAVA_OPTS
+        value: "-Xms64m -Xmx224m -XX:+UseSerialGC -XX:MaxMetaspaceSize=128m -Djava.security.egd=file:/dev/./urandom"
+
+  - type: web
+    name: swasthya-consultation-service
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./backend/consultation-service/Dockerfile
+    dockerContext: ./backend/consultation-service
+    envVars:
+      - key: JAVA_OPTS
+        value: "-Xms64m -Xmx224m -XX:+UseSerialGC -XX:MaxMetaspaceSize=128m -Djava.security.egd=file:/dev/./urandom"
+
+  - type: web
+    name: swasthya-prescription-service
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./backend/prescription-service/Dockerfile
+    dockerContext: ./backend/prescription-service
+    envVars:
+      - key: JAVA_OPTS
+        value: "-Xms64m -Xmx224m -XX:+UseSerialGC -XX:MaxMetaspaceSize=128m -Djava.security.egd=file:/dev/./urandom"
+
+  - type: web
+    name: swasthya-api-gateway
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./backend/api-gateway/Dockerfile
+    dockerContext: ./backend/api-gateway
+    envVars:
+      - key: JAVA_OPTS
+        value: "-Xms64m -Xmx224m -XX:+UseSerialGC -XX:MaxMetaspaceSize=128m -Djava.security.egd=file:/dev/./urandom"
+      - key: JWT_SECRET
+        sync: false
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+      - key: SERVICES_AUTH
+        sync: false
+      - key: SERVICES_PATIENTS
+        sync: false
+      - key: SERVICES_DOCTORS
+        sync: false
+      - key: SERVICES_TRIAGE
+        sync: false
+      - key: SERVICES_APPOINTMENTS
+        sync: false
+      - key: SERVICES_CONSULTATIONS
+        sync: false
+      - key: SERVICES_PRESCRIPTIONS
+        sync: false
