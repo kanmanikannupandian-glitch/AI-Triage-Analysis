@@ -8,5 +8,7 @@ import com.swasthya.auth.entity.User;
 public interface AuthService {
     AuthResponse login(LoginRequest request);
     AuthResponse register(RegisterRequest request);
+    AuthResponse createUserWithRole(RegisterRequest request);
+    User updateUserRole(String email, String role);
     User getUserByEmail(String email);
 }

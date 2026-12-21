@@ -52,6 +52,14 @@ export const authApi = {
     const response = await apiClient.get('/auth/me');
     return response.data;
   },
+  createUserByAdmin: async (userData) => {
+    const response = await apiClient.post('/auth/admin/users', userData);
+    return response.data;
+  },
+  updateUserRole: async (email, role) => {
+    const response = await apiClient.put('/auth/users/role', { email, role });
+    return response.data;
+  },
 };
 
 // Patient API Module
@@ -135,13 +143,13 @@ export const doctorApi = {
     const profileToSave = { ...doctorProfile, email: cleanEmail };
 
     // Register credentials in auth-service first (BCrypt-hashed) so userId matches both services.
+    // Public registration always assigns PATIENT; an ADMIN promotes verified doctors to DOCTOR.
     // The plaintext password is stripped above and is NEVER sent to doctor-service.
     if (cleanEmail && password && password.trim()) {
       const authRes = await authApi.register({
         name: profileToSave.name,
         email: cleanEmail,
-        password,
-        role: 'DOCTOR'
+        password
       });
       if (authRes?.userId) {
         profileToSave.userId = authRes.userId;
@@ -167,6 +175,13 @@ export const doctorApi = {
   verifyDoctor: async (id, status, email) => {
     const cleanId = sanitizeId(id);
     const response = await apiClient.put(`/doctors/${cleanId}/verify`, { status });
+
+    // Promote verified applicant account from PATIENT -> DOCTOR (ADMIN JWT required by auth-service)
+    const normalizedStatus = status ? status.toUpperCase() : '';
+    if (email && (normalizedStatus === 'APPROVED' || normalizedStatus === 'VERIFIED')) {
+      await authApi.updateUserRole(email.trim().toLowerCase(), 'DOCTOR');
+    }
+
     return response.data;
   },
   updateStatus: async (id, status, email) => {
