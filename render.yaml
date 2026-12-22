@@ -1,0 +1,161 @@
+# Render Blueprint for SwasthyaAI (8 Free Docker Web Services + Neon/Supabase PostgreSQL)
+#
+# BEFORE APPLYING THIS BLUEPRINT, create these 2 Environment Groups manually in
+# the Render Dashboard (no secrets are ever committed to Git; Render does not
+# allow sync: false inside a root-level envVarGroups block):
+#
+#   1. swasthya-neon-db (shared by the 7 data services only; not linked to api-gateway):
+#        SPRING_DATASOURCE_URL      = jdbc:postgresql://<neon-host>/<dbname>?sslmode=require
+#        SPRING_DATASOURCE_USERNAME = <neon-role>
+#        SPRING_DATASOURCE_PASSWORD = <neon-password>
+#        (Use Singapore host; omit user:pass@ and omit channel_binding=require)
+#
+#   2. swasthya-jwt (shared by auth-service and api-gateway):
+#        JWT_SECRET                 = <strong 32+ char random secret>
+#
+# IMPORTANT FREE-TIER LIMITATIONS:
+# - Render Free gives 750 total instance-hours/month across the ENTIRE account.
+#   Services sleep after 15 min idle (OK for occasional demos, NOT 24/7 uptime).
+# - Each free container has 512 MB RAM / 0.1 CPU. Cold starts take ~30-90s per JVM.
+# - Free web services have no private internal network, so api-gateway calls
+#   the 7 downstream services via their public HTTPS *.onrender.com URLs.
+
+services:
+  - type: web
+    name: swasthya-auth-service
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /actuator/health
+    dockerfilePath: ./backend/auth-service/Dockerfile
+    dockerContext: ./backend/auth-service
+    envVars:
+      - key: JAVA_OPTS
+        value: "-Xms64m -Xmx224m -XX:+UseSerialGC -XX:MaxMetaspaceSize=128m -Djava.security.egd=file:/dev/./urandom"
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: APP_SEED_DEMO_PASSWORD
+        sync: false
+      - fromGroup: swasthya-neon-db
+      - fromGroup: swasthya-jwt
+
+  - type: web
+    name: swasthya-patient-service
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /actuator/health
+    dockerfilePath: ./backend/patient-service/Dockerfile
+    dockerContext: ./backend/patient-service
+    envVars:
+      - key: JAVA_OPTS
+        value: "-Xms64m -Xmx224m -XX:+UseSerialGC -XX:MaxMetaspaceSize=128m -Djava.security.egd=file:/dev/./urandom"
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - fromGroup: swasthya-neon-db
+
+  - type: web
+    name: swasthya-doctor-service
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /actuator/health
+    dockerfilePath: ./backend/doctor-service/Dockerfile
+    dockerContext: ./backend/doctor-service
+    envVars:
+      - key: JAVA_OPTS
+        value: "-Xms64m -Xmx224m -XX:+UseSerialGC -XX:MaxMetaspaceSize=128m -Djava.security.egd=file:/dev/./urandom"
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - fromGroup: swasthya-neon-db
+
+  - type: web
+    name: swasthya-triage-service
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /actuator/health
+    dockerfilePath: ./backend/triage-service/Dockerfile
+    dockerContext: ./backend/triage-service
+    envVars:
+      - key: JAVA_OPTS
+        value: "-Xms64m -Xmx224m -XX:+UseSerialGC -XX:MaxMetaspaceSize=128m -Djava.security.egd=file:/dev/./urandom"
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - fromGroup: swasthya-neon-db
+
+  - type: web
+    name: swasthya-appointment-service
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /actuator/health
+    dockerfilePath: ./backend/appointment-service/Dockerfile
+    dockerContext: ./backend/appointment-service
+    envVars:
+      - key: JAVA_OPTS
+        value: "-Xms64m -Xmx224m -XX:+UseSerialGC -XX:MaxMetaspaceSize=128m -Djava.security.egd=file:/dev/./urandom"
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - fromGroup: swasthya-neon-db
+
+  - type: web
+    name: swasthya-consultation-service
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /actuator/health
+    dockerfilePath: ./backend/consultation-service/Dockerfile
+    dockerContext: ./backend/consultation-service
+    envVars:
+      - key: JAVA_OPTS
+        value: "-Xms64m -Xmx224m -XX:+UseSerialGC -XX:MaxMetaspaceSize=128m -Djava.security.egd=file:/dev/./urandom"
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - fromGroup: swasthya-neon-db
+
+  - type: web
+    name: swasthya-prescription-service
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /actuator/health
+    dockerfilePath: ./backend/prescription-service/Dockerfile
+    dockerContext: ./backend/prescription-service
+    envVars:
+      - key: JAVA_OPTS
+        value: "-Xms64m -Xmx224m -XX:+UseSerialGC -XX:MaxMetaspaceSize=128m -Djava.security.egd=file:/dev/./urandom"
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - fromGroup: swasthya-neon-db
+
+  - type: web
+    name: swasthya-api-gateway
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /actuator/health
+    dockerfilePath: ./backend/api-gateway/Dockerfile
+    dockerContext: ./backend/api-gateway
+    envVars:
+      - key: JAVA_OPTS
+        value: "-Xms64m -Xmx224m -XX:+UseSerialGC -XX:MaxMetaspaceSize=128m -Djava.security.egd=file:/dev/./urandom"
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - fromGroup: swasthya-jwt
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+      - key: SERVICES_AUTH
+        sync: false
+      - key: SERVICES_PATIENTS
+        sync: false
+      - key: SERVICES_DOCTORS
+        sync: false
+      - key: SERVICES_TRIAGE
+        sync: false
+      - key: SERVICES_APPOINTMENTS
+        sync: false
+      - key: SERVICES_CONSULTATIONS
+        sync: false
+      - key: SERVICES_PRESCRIPTIONS
+        sync: false

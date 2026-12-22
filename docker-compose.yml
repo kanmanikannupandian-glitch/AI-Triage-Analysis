@@ -1,0 +1,181 @@
+# Local / VPS orchestration for all 8 SwasthyaAI Spring Boot microservices.
+# NOTE:
+# - Currently keeps each service on its EXISTING H2 file database config
+#   (no PostgreSQL migration applied yet).
+# - Each data service uses its own named volume to avoid H2 AUTO_SERVER lock
+#   collisions across separate containers. That means data is isolated per
+#   container until you migrate to a shared PostgreSQL database.
+# - Create a .env file from .env.example and set a strong JWT_SECRET first.
+
+services:
+  auth-service:
+    build:
+      context: ./backend/auth-service
+      dockerfile: Dockerfile
+    environment:
+      PORT: "8081"
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in your .env file}
+      JAVA_OPTS: "-Xms64m -Xmx192m -XX:+UseSerialGC -XX:MaxMetaspaceSize=128m -Djava.security.egd=file:/dev/./urandom"
+    volumes:
+      - auth_data:/app/data
+    mem_limit: 384m
+    restart: unless-stopped
+    networks:
+      - swasthya-net
+
+  patient-service:
+    build:
+      context: ./backend/patient-service
+      dockerfile: Dockerfile
+    environment:
+      PORT: "8082"
+      JAVA_OPTS: "-Xms64m -Xmx192m -XX:+UseSerialGC -XX:MaxMetaspaceSize=128m -Djava.security.egd=file:/dev/./urandom"
+    volumes:
+      - patient_data:/app/data
+    mem_limit: 384m
+    restart: unless-stopped
+    networks:
+      - swasthya-net
+
+  doctor-service:
+    build:
+      context: ./backend/doctor-service
+      dockerfile: Dockerfile
+    environment:
+      PORT: "8083"
+      JAVA_OPTS: "-Xms64m -Xmx192m -XX:+UseSerialGC -XX:MaxMetaspaceSize=128m -Djava.security.egd=file:/dev/./urandom"
+    volumes:
+      - doctor_data:/app/data
+    mem_limit: 384m
+    restart: unless-stopped
+    networks:
+      - swasthya-net
+
+  triage-service:
+    build:
+      context: ./backend/triage-service
+      dockerfile: Dockerfile
+    environment:
+      PORT: "8084"
+      JAVA_OPTS: "-Xms64m -Xmx192m -XX:+UseSerialGC -XX:MaxMetaspaceSize=128m -Djava.security.egd=file:/dev/./urandom"
+    volumes:
+      - triage_data:/app/data
+    mem_limit: 384m
+    restart: unless-stopped
+    networks:
+      - swasthya-net
+
+  appointment-service:
+    build:
+      context: ./backend/appointment-service
+      dockerfile: Dockerfile
+    environment:
+      PORT: "8085"
+      JAVA_OPTS: "-Xms64m -Xmx192m -XX:+UseSerialGC -XX:MaxMetaspaceSize=128m -Djava.security.egd=file:/dev/./urandom"
+    volumes:
+      - appointment_data:/app/data
+    mem_limit: 384m
+    restart: unless-stopped
+    networks:
+      - swasthya-net
+
+  consultation-service:
+    build:
+      context: ./backend/consultation-service
+      dockerfile: Dockerfile
+    environment:
+      PORT: "8086"
+      JAVA_OPTS: "-Xms64m -Xmx192m -XX:+UseSerialGC -XX:MaxMetaspaceSize=128m -Djava.security.egd=file:/dev/./urandom"
+    volumes:
+      - consultation_data:/app/data
+    mem_limit: 384m
+    restart: unless-stopped
+    networks:
+      - swasthya-net
+
+  prescription-service:
+    build:
+      context: ./backend/prescription-service
+      dockerfile: Dockerfile
+    environment:
+      PORT: "8087"
+      JAVA_OPTS: "-Xms64m -Xmx192m -XX:+UseSerialGC -XX:MaxMetaspaceSize=128m -Djava.security.egd=file:/dev/./urandom"
+    volumes:
+      - prescription_data:/app/data
+    mem_limit: 384m
+    restart: unless-stopped
+    networks:
+      - swasthya-net
+
+  api-gateway:
+    build:
+      context: ./backend/api-gateway
+      dockerfile: Dockerfile
+    ports:
+      - "8090:8090"
+    environment:
+      PORT: "8090"
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in your .env file}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173}
+      SERVICES_AUTH: http://auth-service:8081
+      SERVICES_PATIENTS: http://patient-service:8082
+      SERVICES_DOCTORS: http://doctor-service:8083
+      SERVICES_TRIAGE: http://triage-service:8084
+      SERVICES_APPOINTMENTS: http://appointment-service:8085
+      SERVICES_CONSULTATIONS: http://consultation-service:8086
+      SERVICES_PRESCRIPTIONS: http://prescription-service:8087
+      JAVA_OPTS: "-Xms64m -Xmx192m -XX:+UseSerialGC -XX:MaxMetaspaceSize=128m -Djava.security.egd=file:/dev/./urandom"
+    depends_on:
+      - auth-service
+      - patient-service
+      - doctor-service
+      - triage-service
+      - appointment-service
+      - consultation-service
+      - prescription-service
+    mem_limit: 384m
+    restart: unless-stopped
+    networks:
+      - swasthya-net
+
+  # ----------------------------------------------------------------------------
+  # Optional PostgreSQL mode (uncomment postgres + postgres_data below and pass
+  # these env vars to the 7 data services, plus SPRING_PROFILES_ACTIVE: prod on
+  # api-gateway, to switch from local H2 to PostgreSQL in Docker Compose):
+  #
+  #   SPRING_PROFILES_ACTIVE: prod
+  #   SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/swasthyaai
+  #   SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-swasthya}
+  #   SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+  #   # auth-service optional seed password:
+  #   APP_SEED_DEMO_PASSWORD: ${APP_SEED_DEMO_PASSWORD:-}
+  # ----------------------------------------------------------------------------
+  # postgres:
+  #   image: postgres:16-alpine
+  #   environment:
+  #     POSTGRES_DB: swasthyaai
+  #     POSTGRES_USER: ${POSTGRES_USER:-swasthya}
+  #     POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+  #   volumes:
+  #     - postgres_data:/var/lib/postgresql/data
+  #   healthcheck:
+  #     test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-swasthya} -d swasthyaai"]
+  #     interval: 10s
+  #     timeout: 5s
+  #     retries: 5
+  #   networks:
+  #     - swasthya-net
+
+volumes:
+  auth_data:
+  patient_data:
+  doctor_data:
+  triage_data:
+  appointment_data:
+  consultation_data:
+  prescription_data:
+  # postgres_data:
+
+networks:
+  swasthya-net:
+    driver: bridge
